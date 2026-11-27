@@ -1,16 +1,19 @@
 from collections import Counter
 import re
 
-def analyze_logs(file_path):
-    with open(file_path, "r", encoding="utf-8") as file:
-        logs = file.readlines()
 
+def analyze_lines(lines):
+    """Compute level counts and top IPs for a list of log lines.
+
+    Pulled out of analyze_logs() so the counting/regex logic can be unit
+    tested against a plain list of strings, without touching the filesystem.
+    """
     error_count = 0
     warning_count = 0
     info_count = 0
     ip_list = []
 
-    for line in logs:
+    for line in lines:
         line = line.strip()
 
         if "ERROR" in line:
@@ -25,15 +28,34 @@ def analyze_logs(file_path):
 
     ip_counter = Counter(ip_list)
 
+    return {
+        "total_lines": len(lines),
+        "error_count": error_count,
+        "warning_count": warning_count,
+        "info_count": info_count,
+        "top_ips": ip_counter.most_common(5),
+    }
+
+
+def print_report(stats):
     print("\n=== LOG ANALYSIS REPORT ===")
-    print(f"Total lines: {len(logs)}")
-    print(f"ERROR: {error_count}")
-    print(f"WARNING: {warning_count}")
-    print(f"INFO: {info_count}")
+    print(f"Total lines: {stats['total_lines']}")
+    print(f"ERROR: {stats['error_count']}")
+    print(f"WARNING: {stats['warning_count']}")
+    print(f"INFO: {stats['info_count']}")
 
     print("\nTop IPs:")
-    for ip, count in ip_counter.most_common(5):
+    for ip, count in stats["top_ips"]:
         print(f"{ip} -> {count}")
+
+
+def analyze_logs(file_path):
+    with open(file_path, "r", encoding="utf-8") as file:
+        lines = file.readlines()
+
+    stats = analyze_lines(lines)
+    print_report(stats)
+    return stats
 
 
 if __name__ == "__main__":
